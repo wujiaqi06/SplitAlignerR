@@ -30,8 +30,16 @@ test_that("two-pass panels preserve named records and doubles across shards", {
   file <- file.path(tmp, "lengths.tsv")
   export_panel_matrix(panel, file, include_fusions = TRUE)
   axes <- c(branches, patterns)
+  lines <- readLines(file, warn = FALSE, encoding = "UTF-8")
+  expect_true(all(validUTF8(lines)))
+  exported_ids <- vapply(strsplit(lines[-1L], "\t", fixed = TRUE),
+                         `[[`, character(1), 1L)
+  expect_identical(lapply(exported_ids, charToRaw), lapply(ids, charToRaw))
+  # Mark UTF-8 text without asking read.table to convert it to native ASCII
+  # when this test runs under LC_ALL=C.
   tab <- utils::read.delim(file, check.names = FALSE, stringsAsFactors = FALSE,
-                           fileEncoding = "UTF-8", colClasses = c("character", rep("numeric", length(axes))))
+                           encoding = "UTF-8", colClasses = c("character", rep("numeric", length(axes))))
+  expect_identical(tab[[1L]], ids)
   numeric <- as.matrix(tab[, axes, drop = FALSE])
   rownames(numeric) <- tab[[1L]]
   expect_identical(numeric, expected$numeric_matrix[ids, axes, drop = FALSE])

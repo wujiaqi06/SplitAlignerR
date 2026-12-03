@@ -1,6 +1,6 @@
 # Algorithm S4: fixed-topology graph alignment
 
-This is the package interface contract for development prerelease 0.1.0.9015,
+This is the package interface contract for development prerelease 0.1.0.9016,
 result schema `s4-observation-v1`. It does not change the manuscript or
 reinterpret historical result objects.
 

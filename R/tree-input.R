@@ -53,6 +53,36 @@ check_missing_tree_path <- function(text) {
   }
 }
 
+# POSIX paths are byte strings. R's filesystem functions otherwise try to
+# translate marked text to the native locale, even when probing inline Newick.
+# Keep normal native conversion when it is available; use the original encoded
+# bytes only when the current POSIX locale cannot represent them. Windows keeps
+# R's Unicode-aware filesystem handling. Existing files still take precedence
+# over inline text, including files with Newick-like names.
+tree_input_path <- function(text) {
+  path <- text
+  encoding <- Encoding(text)
+  if (.Platform$OS.type == "unix" && encoding %in% c("UTF-8", "latin1") &&
+      is.na(iconv(text, from = encoding, to = "", sub = NA_character_))) {
+    Encoding(path) <- "unknown"
+  }
+  path
+}
+
+tree_input_source <- function(path, original) {
+  source <- normalizePath(path, winslash = "/", mustWork = TRUE)
+  # Restore a mark only after the byte-path fallback. Ordinary native bytes
+  # can also be valid UTF-8 with a different meaning (for example in Latin-1).
+  # Resolved symlinks can have differently encoded targets; validate first.
+  encoding <- Encoding(original)
+  if (encoding %in% c("UTF-8", "latin1") &&
+      identical(Encoding(path), "unknown") &&
+      !is.na(iconv(source, from = encoding, to = encoding, sub = NA_character_))) {
+    Encoding(source) <- encoding
+  }
+  source
+}
+
 as_species_newick <- function(species_tree) {
   if (inherits(species_tree, "multiPhylo")) {
     stop("`species_tree` must contain exactly one tree.", call. = FALSE)
@@ -71,11 +101,12 @@ as_species_newick <- function(species_tree) {
     )
   }
 
-  if (file.exists(species_tree)) {
-    lines <- readLines(species_tree, warn = FALSE, encoding = "UTF-8")
+  path <- tree_input_path(species_tree)
+  if (file.exists(path)) {
+    lines <- readLines(path, warn = FALSE, encoding = "UTF-8")
     return(list(
       text = enc2utf8(paste(lines, collapse = "\n")),
-      source = normalizePath(species_tree, winslash = "/", mustWork = TRUE)
+      source = tree_input_source(path, species_tree)
     ))
   }
   check_missing_tree_path(species_tree)

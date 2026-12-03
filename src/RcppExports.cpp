@@ -395,7 +395,7 @@ BEGIN_RCPP
 END_RCPP
 }
 // cpp_support_newick
-std::string cpp_support_newick(std::string reference_newick, Rcpp::NumericVector support_percent);
+Rcpp::CharacterVector cpp_support_newick(std::string reference_newick, Rcpp::NumericVector support_percent);
 RcppExport SEXP _SplitAlignerR_cpp_support_newick(SEXP reference_newickSEXP, SEXP support_percentSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;

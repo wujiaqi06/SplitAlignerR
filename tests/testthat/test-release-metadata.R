@@ -1,5 +1,5 @@
 test_that("runtime package, core, general schema, and paired schema are consistent", {
-  expect_identical(as.character(packageVersion("SplitAlignerR")), "0.1.0.9015")
+  expect_identical(as.character(packageVersion("SplitAlignerR")), "0.1.0.9016")
   core <- splitaligner_core_info()
   expect_identical(core$core_version, "0.2.0-fast-abi2")
   expect_identical(core$schema_version, "1.0.0")
@@ -27,8 +27,8 @@ test_that("development identity preserves the certified v0.1.0 boundary", {
     fixed = TRUE
   )
   expect_match(identity, '"s4_result_schema": "s4-observation-v1"', fixed = TRUE)
-  expect_match(identity, '"package_version": "0.1.0.9015"', fixed = TRUE)
-  expect_match(identity, '"development_version": "0.1.0.9015"', fixed = TRUE)
+  expect_match(identity, '"package_version": "0.1.0.9016"', fixed = TRUE)
+  expect_match(identity, '"development_version": "0.1.0.9016"', fixed = TRUE)
   expect_match(
     identity,
     '"development_status": "Reference-root identity and normalized observations for S4; split-based default"',
@@ -55,7 +55,7 @@ test_that("development identity preserves the certified v0.1.0 boundary", {
     fixed = TRUE
   )
 
-  expect_match(identity, '"last_public_development_tag": "v0.1.0.9015"', fixed = TRUE)
+  expect_match(identity, '"last_public_development_tag": "v0.1.0.9016"', fixed = TRUE)
 
   legacy_authorization_fields <- c(
     paste0("final_release_tag_", "authorized"),
