@@ -212,11 +212,12 @@ as_gene_newicks <- function(gene_trees, gene_ids = NULL) {
     inferred_ids <- names(gene_trees)
     source <- "list of ape::phylo"
   } else if (is.character(gene_trees)) {
-    if (length(gene_trees) == 1L && !is.na(gene_trees) &&
-        file.exists(gene_trees)) {
-      source <- normalizePath(gene_trees, winslash = "/", mustWork = TRUE)
+    scalar_input <- length(gene_trees) == 1L && !is.na(gene_trees)
+    path <- if (scalar_input) tree_input_path(gene_trees) else NULL
+    if (scalar_input && file.exists(path)) {
+      source <- tree_input_source(path, gene_trees)
       records <- gene_records_from_lines(readLines(
-        gene_trees, warn = FALSE, encoding = "UTF-8"
+        path, warn = FALSE, encoding = "UTF-8"
       ))
       newicks <- records$newicks
       inferred_ids <- records$ids

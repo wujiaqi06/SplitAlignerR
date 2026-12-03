@@ -27,6 +27,31 @@
 
 namespace {
 
+// Newick and identifier adapters supply UTF-8 bytes. Mark text when it first
+// crosses into R: ordinary std::string wrapping otherwise declares native
+// encoding, which breaks joins with the compact UTF-8 split ledger on C hosts.
+// This only constructs existing public fields; it does not walk or materialize
+// the deferred projected-split vectors.
+Rcpp::String utf8_text(const std::string& value) {
+  if (value.size() > static_cast<std::size_t>(std::numeric_limits<int>::max()))
+    throw std::runtime_error("Text exceeds the R string length limit");
+  return Rcpp::String(Rf_mkCharLenCE(
+    value.data(), static_cast<int>(value.size()), CE_UTF8));
+}
+
+Rcpp::CharacterVector utf8_texts(const std::vector<std::string>& values) {
+  Rcpp::CharacterVector out(static_cast<R_xlen_t>(values.size()));
+  for (std::size_t i = 0; i < values.size(); ++i)
+    out[static_cast<R_xlen_t>(i)] = utf8_text(values[i]);
+  return out;
+}
+
+Rcpp::CharacterVector utf8_scalar(const std::string& value) {
+  Rcpp::CharacterVector out(1);
+  out[0] = utf8_text(value);
+  return out;
+}
+
 struct Node {
   std::vector<int> children;
   std::string label;
@@ -467,7 +492,8 @@ PreparedReference prepare_reference(std::string newick) {
     if (!seen_tips.insert(label).second) {
       Rcpp::stop("Duplicate terminal taxon `%s`.", label);
     }
-    tip_labels[i] = label;
+    // The R input adapter supplies UTF-8 bytes, including on native C hosts.
+    tip_labels[i] = utf8_text(label);
     nodes[leaf_nodes[i]].branch_number = static_cast<int>(i) + 1;
   }
 
@@ -548,13 +574,13 @@ PreparedReference prepare_reference(std::string newick) {
         prepared.display_row[source] = static_cast<int>(row);
     }
     coordinate_id[i] = "B" + std::to_string(winner.branch_number);
-    canonical_keys[i] = record.split.key;
+    canonical_keys[i] = utf8_text(record.split.key);
     branch_type[i] = winner.children.empty() ? "terminal" : "internal";
     alias_text[i] = join(aliases, "|");
     side_a_size[i] = static_cast<int>(record.split.side_a.size());
     side_b_size[i] = static_cast<int>(record.split.side_b.size());
-    side_a_taxa[i] = Rcpp::wrap(record.split.side_a);
-    side_b_taxa[i] = Rcpp::wrap(record.split.side_b);
+    side_a_taxa[i] = utf8_texts(record.split.side_a);
+    side_b_taxa[i] = utf8_texts(record.split.side_b);
     primitive_aliases[i] = Rcpp::wrap(aliases);
     note[i] = aliases.size() > 1U
       ? "lowest B alias retained for duplicate unrooted split"
@@ -708,7 +734,7 @@ Rcpp::DataFrame reference_support_table(const PreparedReference& ref,
 }  // namespace
 
 // [[Rcpp::export]]
-std::string cpp_support_newick(std::string reference_newick,
+Rcpp::CharacterVector cpp_support_newick(std::string reference_newick,
                                Rcpp::NumericVector support_percent) {
   const auto ref = prepare_reference(std::move(reference_newick));
   const Rcpp::DataFrame coordinates = Rcpp::as<Rcpp::DataFrame>(ref.species["coordinates"]);
@@ -723,7 +749,7 @@ std::string cpp_support_newick(std::string reference_newick,
     if (!R_IsNA(p) && (!std::isfinite(p) || p < 0.0 || p > 100.0))
       Rcpp::stop("support_percent must be between 0 and 100 or NA.");
   }
-  return render_support_newick(ref, support_percent);
+  return utf8_scalar(render_support_newick(ref, support_percent));
 }
 
 // [[Rcpp::export]]
@@ -759,7 +785,7 @@ Rcpp::List cpp_s4_parse_tree(std::string newick, bool reference) {
   Rcpp::NumericVector lengths(n, NA_REAL);
   for (R_xlen_t i = 0; i < n; ++i) {
     const auto& node = nodes[static_cast<std::size_t>(i)];
-    labels[i] = node.label;
+    labels[i] = utf8_text(node.label);
     tip[i] = node.children.empty();
     source[i] = static_cast<int>(i);
     ids[i] = i == root ? "" : "B" + std::to_string(node.branch_number);
@@ -1093,7 +1119,7 @@ Rcpp::DataFrame gene_diagnostic_table(
       gene.diagnostics.fixed_topology_mismatches
     };
     for (std::size_t i = 0; i < codes.size(); ++i, ++row) {
-      gene_id[row] = gene.gene_id;
+      gene_id[row] = utf8_text(gene.gene_id);
       code[row] = codes[i];
       severity[row] = codes[i] == "FIXED_TOPOLOGY_MISMATCH"
         ? "ERROR" : (codes[i] == "NEGATIVE_BRANCH_LENGTH" ? "WARNING" : "INFO");
@@ -1135,7 +1161,7 @@ Rcpp::List cpp_align_branches(std::string species_newick,
     if (Rcpp::CharacterVector::is_na(gene_ids[i])) {
       Rcpp::stop("Gene identifiers must not be missing.");
     }
-    const std::string id = Rcpp::as<std::string>(gene_ids[i]);
+    const std::string id = Rf_translateCharUTF8(STRING_ELT(gene_ids, i));
     if (id.empty()) {
       Rcpp::stop("Gene identifiers must not be empty.");
     }
@@ -1168,7 +1194,8 @@ Rcpp::List cpp_align_branches(std::string species_newick,
     if (Rcpp::CharacterVector::is_na(gene_newicks[gene_index])) {
       Rcpp::stop("Gene-tree Newick strings must not be missing.");
     }
-    const std::string gene_id = Rcpp::as<std::string>(gene_ids[gene_index]);
+    const std::string gene_id = Rf_translateCharUTF8(
+      STRING_ELT(gene_ids, gene_index));
     const std::string gene_newick =
       Rcpp::as<std::string>(gene_newicks[gene_index]);
     ParsedGene parsed = parse_gene_tree(gene_newick, gene_id, reference);
@@ -1336,7 +1363,7 @@ Rcpp::List cpp_align_branches(std::string species_newick,
 
   for (R_xlen_t gene_index = 0; gene_index < gene_count; ++gene_index) {
     const OneGeneResult& gene = genes[static_cast<std::size_t>(gene_index)];
-    matrix_gene_ids[gene_index] = gene.gene_id;
+    matrix_gene_ids[gene_index] = utf8_text(gene.gene_id);
     for (std::size_t i = 0; i < primitive_count; ++i) {
       const PrimitiveResult& result = gene.primitive[i];
       state_matrix(gene_index, static_cast<R_xlen_t>(i)) = result.state;
@@ -1383,7 +1410,7 @@ Rcpp::List cpp_align_branches(std::string species_newick,
     const OneGeneResult& gene = genes[gi];
     for (std::size_t i = 0; i < primitive_count; ++i, ++ledger_row) {
       const PrimitiveResult& result = gene.primitive[i];
-      ledger_gene[ledger_row] = gene.gene_id;
+      ledger_gene[ledger_row] = utf8_text(gene.gene_id);
       ledger_coordinate[ledger_row] = coordinate_ids[i];
       ledger_split_gene[ledger_row] = static_cast<int>(gi);
       if (result.projection_index != SAF_NONE) {
@@ -1442,7 +1469,7 @@ Rcpp::List cpp_align_branches(std::string species_newick,
   for (std::size_t gi = 0; gi < genes.size(); ++gi) {
     const OneGeneResult& gene = genes[gi];
     for (const CompositeResult& result : gene.composites) {
-      composite_gene[composite_row] = gene.gene_id;
+      composite_gene[composite_row] = utf8_text(gene.gene_id);
       composite_id[composite_row] = result.coordinate_id;
       if (result.member_indices.empty())
         throw std::runtime_error("Composite has no original member for projected-split evidence");
@@ -1506,10 +1533,10 @@ Rcpp::List cpp_align_branches(std::string species_newick,
   Rcpp::List provenance_taxa(gene_count);
   for (R_xlen_t i = 0; i < gene_count; ++i) {
     const OneGeneResult& gene = genes[static_cast<std::size_t>(i)];
-    provenance_gene[i] = gene.gene_id;
+    provenance_gene[i] = utf8_text(gene.gene_id);
     provenance_count[i] = static_cast<int>(gene.retained_taxa.size());
-    provenance_key[i] = retained_taxa_key(gene.retained_taxa);
-    provenance_taxa[i] = Rcpp::wrap(gene.retained_taxa);
+    provenance_key[i] = utf8_text(retained_taxa_key(gene.retained_taxa));
+    provenance_taxa[i] = utf8_texts(gene.retained_taxa);
   }
   provenance_taxa.attr("class") = "AsIs";
   Rcpp::DataFrame gene_provenance = Rcpp::DataFrame::create(
@@ -1566,6 +1593,6 @@ Rcpp::List cpp_align_branches(std::string species_newick,
       Rcpp::Named("backend_source_commit") = SAF_R_SOURCE_COMMIT
     ),
     Rcpp::Named("support_table") = support_table,
-    Rcpp::Named("support_newick") = render_support_newick(reference, support_percent)
+    Rcpp::Named("support_newick") = utf8_scalar(render_support_newick(reference, support_percent))
   );
 }

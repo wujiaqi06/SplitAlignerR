@@ -9,7 +9,7 @@ if (length(args) != 2L) {
 source_root <- normalizePath(args[[1L]], mustWork = TRUE)
 output_report <- args[[2L]]
 expected <- list(
-  package = "0.1.0.9015",
+  package = "0.1.0.9016",
   core = "0.2.0-fast-abi2",
   historical_convention_core = "0.1.0",
   backend_commit = "4f2d0c699a62d45b4dd3fc44999e2e134f0cd9dc",
@@ -266,7 +266,7 @@ add_check(
 development_tag <- json_string(release_identity, "last_public_development_tag")
 add_check(
   "release_identity_last_public_development_tag",
-  identical(development_tag, "v0.1.0.9015"),
+  identical(development_tag, "v0.1.0.9016"),
   development_tag
 )
 
@@ -377,7 +377,7 @@ add_check(
 add_check(
   "readme_development_install_targets_prerelease_tag",
   grepl(
-    sprintf('remotes::install_github("wujiaqi06/SplitAlignerR@%s")', development_tag),
+    sprintf('remotes::install_github("wujiaqi06/SplitAlignerR@%s"', development_tag),
     readme,
     fixed = TRUE
   ),
