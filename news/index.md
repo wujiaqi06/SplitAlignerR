@@ -1,5 +1,21 @@
 # Changelog
 
+## SplitAlignerR 0.1.0.9016 (development prerelease)
+
+- Unicode species names, projected splits, reference coordinates,
+  provenance fields and Support trees retain consistent UTF-8 text
+  identities when the native locale is ASCII. Cross-table joins no
+  longer fail solely because of encoding marks.
+- Literal Newick input is recognized before filesystem-path checks,
+  avoiding native-encoding warnings for Unicode trees, including when
+  warnings are errors.
+- Locale regressions cover public text fields, input paths and disk
+  exports; frozen result fixtures are preserved.
+- README provides an installation-to-results workflow using the
+  published seven-gene mammal sample, with copy-and-paste commands and
+  explicit output paths. Branch-mapping algorithms, result schemas and
+  the pinned Fast core are unchanged.
+
 ## SplitAlignerR 0.1.0.9015 (development prerelease)
 
 - Native compact-vector initialization is retained when Rcpp attributes

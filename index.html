@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="index.html">SplitAlignerR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9015</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9016</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -54,212 +54,229 @@
   <main id="main" class="col-md-9"><div class="section level1">
 <div class="page-header"><h1 id="splitalignerr">SplitAlignerR<a class="anchor" aria-label="anchor" href="#splitalignerr"></a>
 </h1></div>
-<!-- badges: start -->
-
-<p>SplitAlignerR aligns gene-tree branches to species-tree coordinates. The C++17 SplitAlignerFast backend maps exact taxon bitsets through C ABI 2. A separate pure R implementation independently recomputes the Catnip10 graph-oracle benchmark. The package checks branch-length tokens before using them as numeric evidence.</p>
-<p><strong>For everyday use, start with <code><a href="reference/align_branches.html">align_branches()</a></code>.</strong> It uses the split-based Fast backend for both free and fixed inputs. Setting <code>mode = "fixed"</code> does not switch algorithms. Choose <code><a href="reference/align_fixed_topology.html">align_fixed_topology()</a></code> explicitly if you want the independent graph path for fixed-topology data. The Catnip10 oracle is a separate validation tool; you do not need to select an algorithm to run it.</p>
-<p>In the manuscript’s current numbering, reference truth is Algorithm S1, the Perl workflow is S2, the Fast mapper used by <code><a href="reference/align_branches.html">align_branches()</a></code> is S3, and <code><a href="reference/align_fixed_topology.html">align_fixed_topology()</a></code> is S4. Older software records and filenames retain their original identifiers: S3 for reference truth and S2 for the Fast-backed R result. Those identifiers do not select a different algorithm.</p>
-<p><code>v0.1.0</code> is the immutable Pro-RECERT-certified release. The default branch is the post-release development line. The Fast-backed prerelease has package version <code>0.1.0.9015</code> and is not covered by the <code>v0.1.0</code> RECERT decision. The frozen <code>v0.1.0-rc1</code>, <code>v0.1.0-rc2</code>, and <code>v0.1.0-rc3</code> tags are retained as historical release candidates.</p>
-<p>Documentation site: <a href="https://wujiaqi06.github.io/SplitAlignerR/" class="uri">https://wujiaqi06.github.io/SplitAlignerR/</a></p>
+<p><strong>Make a gene-by-branch table from your species tree and gene trees in R.</strong></p>
+<p>Start by running the supplied example below. Then change three paths to use your own data. You do not need to choose an algorithm or read the methods first. This guide uses the published <strong>0.1.0.9016 development prerelease</strong>.</p>
+<p><a id="installation"></a></p>
 <div class="section level2">
-<h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
+<h2 id="id_1-install">1. Install<a class="anchor" aria-label="anchor" href="#id_1-install"></a>
 </h2>
+<p>Use a recent version of <a href="https://cran.r-project.org/" class="external-link">R</a>. You can paste all R commands below into the R console or an RStudio script.</p>
+<p>The package contains C++ code. Before installing it:</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr>
+<th>Computer</th>
+<th>What to install</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>Windows</td>
+<td>
+<a href="https://cran.r-project.org/bin/windows/Rtools/" class="external-link">Rtools</a> matching your R version.</td>
+</tr>
+<tr>
+<td>Mac</td>
+<td>In Terminal, run <code>xcode-select --install</code> if the Xcode Command Line Tools are not already installed.</td>
+</tr>
+<tr>
+<td>Linux</td>
+<td>R development tools and a C++17 compiler. On Debian/Ubuntu, run <code>sudo apt-get install r-base-dev build-essential</code> in Terminal.</td>
+</tr>
+</tbody>
+</table>
+<p>Then run this in R. Internet access is required; missing R dependencies are installed automatically.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># install.packages("remotes")</span></span>
-<span></span>
-<span><span class="co"># Stable, Pro-RECERT-certified release:</span></span>
-<span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"wujiaqi06/SplitAlignerR@v0.1.0"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Fast-backed prerelease</span></span>
-<span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"wujiaqi06/SplitAlignerR@v0.1.0.9015"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"remotes"</span>, repos <span class="op">=</span> <span class="st">"https://cloud.r-project.org"</span><span class="op">)</span></span>
+<span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"wujiaqi06/SplitAlignerR@v0.1.0.9016"</span>,</span>
+<span>                        upgrade <span class="op">=</span> <span class="st">"never"</span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/wujiaqi06/SplitAlignerR" class="external-link">SplitAlignerR</a></span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/packageDescription.html" class="external-link">packageVersion</a></span><span class="op">(</span><span class="st">"SplitAlignerR"</span><span class="op">)</span></span></code></pre></div>
+<p>The version should be <code>0.1.0.9016</code>.</p>
 </div>
 <div class="section level2">
-<h2 id="minimal-example">Minimal Example<a class="anchor" aria-label="anchor" href="#minimal-example"></a>
+<h2 id="id_2-download-the-example-files">2. Download the example files<a class="anchor" aria-label="anchor" href="#id_2-download-the-example-files"></a>
 </h2>
+<p>This published example has a 302-species reference tree and seven gene trees. It is a small sample, not the full 2,275-gene dataset. Run steps 2 and 3 in the same R session and working folder. If you restart R, return to that folder first or use full file paths. Run this block in R:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/wujiaqi06/SplitAlignerR" class="external-link">SplitAlignerR</a></span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="reference/catnip10_expected.html">catnip10_expected</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/catnip10_summary_counts.html">catnip10_summary_counts</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/validate_catnip10_oracle.html">validate_catnip10_oracle</a></span><span class="op">(</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Independently rebuild all Catnip10 graph states in pure R.</span></span>
-<span><span class="va">rebuilt</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/recompute_catnip10_oracle.html">recompute_catnip10_oracle</a></span><span class="op">(</span><span class="st">"global"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">rebuilt</span><span class="op">$</span><span class="va">matrix</span>, <span class="fu"><a href="reference/catnip10_matrix.html">catnip10_matrix</a></span><span class="op">(</span><span class="st">"global"</span><span class="op">)</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Inspect the compiled core and its numeric input policy.</span></span>
-<span><span class="fu"><a href="reference/splitaligner_core_info.html">splitaligner_core_info</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/validate_branch_length_tokens.html">validate_branch_length_tokens</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"0"</span>, <span class="st">"1e-8"</span>, <span class="st">"NaN"</span>, <span class="st">"1e9999"</span><span class="op">)</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Parse and canonicalize a reference tree in the C++ core.</span></span>
-<span><span class="fu"><a href="reference/validate_species_tree.html">validate_species_tree</a></span><span class="op">(</span><span class="st">"((A:1,B:1),(C:1,D:1));"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Align empirical trees. State and finite numeric evidence stay separate.</span></span>
-<span><span class="va">species</span> <span class="op">&lt;-</span> <span class="st">"((A:1,B:1):1,(C:1,D:1):1);"</span></span>
-<span><span class="va">genes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
-<span>  concordant <span class="op">=</span> <span class="st">"((A:1,B:1):1,(C:1,D:1):1);"</span>,</span>
-<span>  discordant <span class="op">=</span> <span class="st">"((A:1,C:1):1,(B:1,D:1):1);"</span>,</span>
-<span>  marker <span class="op">=</span> <span class="st">"((A:NaN,B:1):1,(C:1,D:1):1);"</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="st">"SplitAlignerR-example"</span>, showWarnings <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="va">example_url</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span></span>
+<span>  <span class="st">"https://raw.githubusercontent.com/wujiaqi06/SplitAligner/"</span>,</span>
+<span>  <span class="st">"v2.0.0-rc.1/examples/302mammal/input/"</span></span>
 <span><span class="op">)</span></span>
-<span><span class="va">aligned</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/align_branches.html">align_branches</a></span><span class="op">(</span><span class="va">species</span>, <span class="va">genes</span>, mode <span class="op">=</span> <span class="st">"free"</span><span class="op">)</span></span>
-<span><span class="va">aligned</span><span class="op">$</span><span class="va">state_matrix</span></span>
-<span><span class="va">aligned</span><span class="op">$</span><span class="va">numeric_matrix</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/download.file.html" class="external-link">download.file</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="va">example_url</span>, <span class="st">"speciesTree302.nwk"</span><span class="op">)</span>,</span>
+<span>              <span class="st">"SplitAlignerR-example/species.nwk"</span>, mode <span class="op">=</span> <span class="st">"wb"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/download.file.html" class="external-link">download.file</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="va">example_url</span>, <span class="st">"free_tree.examples.nwk"</span><span class="op">)</span>,</span>
+<span>              <span class="st">"SplitAlignerR-example/genes.nwk"</span>, mode <span class="op">=</span> <span class="st">"wb"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="fast-backed-development-package">Fast-backed development package<a class="anchor" aria-label="anchor" href="#fast-backed-development-package"></a>
+<h2 id="id_3-run-and-save-the-tables">3. Run and save the tables<a class="anchor" aria-label="anchor" href="#id_3-run-and-save-the-tables"></a>
 </h2>
-<p>Build the prerelease with a C++17 compiler and the Rcpp, ape and digest packages. Install this prerelease using <code>R CMD INSTALL SplitAlignerR_0.1.0.9015.tar.gz</code>. Use <code><a href="reference/splitaligner_core_info.html">splitaligner_core_info()</a></code> to inspect the active backend and source version.</p>
-<p>The mapper uses exact taxon bitsets. It caches coverage projections within an alignment while preserving the R result’s branch order, source indices and fusion memberships. The fixed and free outputs retain separate graph states and numeric evidence. Pair them with <code><a href="reference/pair_alignment_results.html">pair_alignment_results()</a></code> to produce the finalized matrix. Full result objects include per-cell provenance ledgers.</p>
-<p>Projected split text in these ledgers is stored compactly and rendered on request. It remains a character column: selecting a few records does not expand every split in the panel. Use the package’s result writer or <code>saveRDS(result, file, version = 3)</code> to retain compact storage. Reading such a file requires SplitAlignerR 0.1.0.9014 or later. To save ordinary character columns for older installations, use <code>saveRDS(result, file, version = 2)</code>; expanding the strings can increase memory use and file size. Operations that request a full character buffer or edit the text column can also expand it. For panels larger than available memory, use the batched disk interface below.</p>
-<p>The result includes its per-branch Support table and the labeled reference tree in <code>aligned$support_table</code> and <code>aligned$support_newick</code>. To export the pair into a new directory, call <code>write_branch_support(aligned, "support")</code>.</p>
-<div class="section level3">
-<h3 id="fixed-topology-alignment-with-algorithm-s4">Fixed-topology alignment with Algorithm S4<a class="anchor" aria-label="anchor" href="#fixed-topology-alignment-with-algorithm-s4"></a>
-</h3>
-<p>For an explicit alternative to the default split mapper, when each gene tree has the topology of the reference restricted to that gene’s taxa, use:</p>
+<p>Keep the first three paths as written for the example. Copy and run the whole block. It creates a new results folder; existing results are not replaced.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fixed</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/align_fixed_topology.html">align_fixed_topology</a></span><span class="op">(</span></span>
-<span>  <span class="st">"((A,B),C);"</span>,</span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>full <span class="op">=</span> <span class="st">"(C:4,(B:2,A:1):3);"</span>, reduced <span class="op">=</span> <span class="st">"(B:5,C:4);"</span><span class="op">)</span>,</span>
-<span>  reference_semantics <span class="op">=</span> <span class="st">"unrooted"</span>,</span>
-<span>  gene_semantics <span class="op">=</span> <span class="st">"unrooted"</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">fixed</span><span class="op">$</span><span class="va">reference_state_matrix</span> <span class="co"># S3 states for every input gene's retained taxa</span></span>
-<span><span class="va">fixed</span><span class="op">$</span><span class="va">numeric_matrix</span>         <span class="co"># Successful genes: original and fusion columns</span></span>
-<span><span class="va">fixed</span><span class="op">$</span><span class="va">observation_ledger</span>     <span class="co"># Actual measurements and their input-edge sources</span></span>
-<span><span class="va">fixed</span><span class="op">$</span><span class="va">component_observations</span> <span class="co"># Includes components absent from the input</span></span>
-<span><span class="va">fixed</span><span class="op">$</span><span class="va">fusion_ledger</span>          <span class="co"># Construction and sources of each fusion-column value</span></span>
-<span><span class="va">fixed</span><span class="op">$</span><span class="va">gene_outcomes</span>          <span class="co"># Successes and skipped genes, with reasons</span></span></code></pre></div>
-<p>S4 carries original branch members through graph pruning and contraction, then matches labeled tree structures before reading gene lengths. It does not call the Fast split mapper. A topology mismatch skips that gene and records its ID and reason; it does not become <code>NA_topo</code>. Other invalid inputs still raise errors. Check <code>fixed$metadata$n_input</code>, <code>n_success</code> and <code>n_skipped_topology</code> before using a result. If every gene is skipped, the result contains the full log and zero-row numeric matrices.</p>
-<p>Reference identity and input measurements are separate. With <code>reference_semantics = "rooted"</code>, S4 preserves the original reference root and ancestral stem exactly as S3 does. Gene trees still default to <code>gene_semantics = "unrooted"</code>. If forgetting the root combines two reference components into one observed edge, its length is recorded once as a joint observation; it is never copied or divided into two original-branch values. An ancestral stem absent from the gene input remains in reference truth but has no measurement. This is distinct from an input edge whose length is missing. Use <code>gene_semantics = "reference_rooted"</code> only for inputs explicitly declared to preserve the reference root and its structure; a root-length annotation does not create a missing edge. The declaration does not establish that a model can estimate each root-adjacent length independently.</p>
-<p><code>reference_state_matrix</code> has all input rows and only <code>observed</code>, <code>NA_struct</code> and <code>NA_fuse</code>; <code>observed</code> describes reference identity, not empirical recovery. <code>primitive_matrix</code>, <code>fusion_matrix</code> and their combined <code>numeric_matrix</code> have successful genes only, in input order. Reference components and deletion-fusion columns keep their S3 definitions. Joint observations caused by input normalization are kept separately and do not create deletion fusions or change Support. <code>primitive_observation_matrix</code> reports individual, joint or unrepresented correspondence, alongside <code>NA_struct</code> for deleted originals.</p>
-<p>The default <code>fusion_view = "whole"</code> constructs values only from complete reference components and complete available observation units. <code>"direct"</code> retains a value only when the complete target corresponds to one normalized observation unit, even when its reference state is decomposable. Such a unit can itself sum multiple input edges when an unrooted display root is suppressed; its provenance records <code>single_input_edge</code> or <code>input_edge_sum</code>. Sources are counted once per target value. Different target columns can share sources and are not independent measurements. Input-edge IDs and hashes are provenance, not portable identities.</p>
-<p>This candidate introduces result schema <code>s4-observation-v1</code>, without the old ambiguous <code>state_matrix</code> and <code>component_ledger</code> aliases. The old <code>tree_semantics = "unrooted"</code> argument is a deprecated alias and cannot be mixed with the new arguments. The old rooted spelling raises a migration error: choose the two new semantics explicitly, since the former rooted/MRCA result used a different reference definition. Historical results are unchanged.</p>
-<p>This entry returns a separate <code>splitaligner_fixed_result</code>; read its matrices and ledgers directly. Existing support, paired, exchange and disk-panel accessors accept the S2 result type, not this type. S4 retains ordinary per-cell source tables and assembles the full result in memory. Reduced temporary assembly allocations do not make it disk-backed; large provenance-rich results can still require substantial memory. The batched disk interface applies to <code><a href="reference/align_branches.html">align_branches()</a></code>, not <code><a href="reference/align_fixed_topology.html">align_fixed_topology()</a></code>. Version 0.1.0.9015 is a development prerelease.</p>
-</div>
-<div class="section level3">
-<h3 id="reference-truth-tables-including-rooted-trees">Reference truth tables, including rooted trees<a class="anchor" aria-label="anchor" href="#reference-truth-tables-including-rooted-trees"></a>
-</h3>
-<p>To ask what happens to the original branches when taxa are removed, supply only the reference tree and retained taxa. No empirical gene tree is needed:</p>
+<code class="sourceCode R"><span><span class="va">species_file</span> <span class="op">&lt;-</span> <span class="st">"SplitAlignerR-example/species.nwk"</span></span>
+<span><span class="va">gene_file</span> <span class="op">&lt;-</span> <span class="st">"SplitAlignerR-example/genes.nwk"</span></span>
+<span><span class="va">output_dir</span> <span class="op">&lt;-</span> <span class="st">"SplitAlignerR-example/results"</span></span>
+<span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/wujiaqi06/SplitAlignerR" class="external-link">SplitAlignerR</a></span><span class="op">)</span></span>
+<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.exists</a></span><span class="op">(</span><span class="va">output_dir</span><span class="op">)</span><span class="op">)</span> <span class="kw"><a href="https://rdrr.io/r/base/stop.html" class="external-link">stop</a></span><span class="op">(</span><span class="st">"Choose a new output_dir; this folder already exists."</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="va">output_dir</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/align_branches.html">align_branches</a></span><span class="op">(</span><span class="va">species_file</span>, <span class="va">gene_file</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/write.table.html" class="external-link">write.table</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>gene_id <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">result</span><span class="op">$</span><span class="va">numeric_matrix</span><span class="op">)</span>,</span>
+<span>                       <span class="va">result</span><span class="op">$</span><span class="va">numeric_matrix</span>, check.names <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>,</span>
+<span>            <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">output_dir</span>, <span class="st">"branch_lengths.tsv"</span><span class="op">)</span>,</span>
+<span>            sep <span class="op">=</span> <span class="st">"\t"</span>, quote <span class="op">=</span> <span class="cn">FALSE</span>, row.names <span class="op">=</span> <span class="cn">FALSE</span>, na <span class="op">=</span> <span class="st">"NA"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/write.table.html" class="external-link">write.table</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>gene_id <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">result</span><span class="op">$</span><span class="va">state_matrix</span><span class="op">)</span>,</span>
+<span>                       <span class="va">result</span><span class="op">$</span><span class="va">state_matrix</span>, check.names <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>,</span>
+<span>            <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">output_dir</span>, <span class="st">"branch_states.tsv"</span><span class="op">)</span>,</span>
+<span>            sep <span class="op">=</span> <span class="st">"\t"</span>, quote <span class="op">=</span> <span class="cn">FALSE</span>, row.names <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/write.table.html" class="external-link">write.table</a></span><span class="op">(</span><span class="va">result</span><span class="op">$</span><span class="va">coordinate_table</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"coordinate_id"</span>, <span class="st">"coordinate_type"</span>,</span>
+<span>                                      <span class="st">"canonical_reference_split"</span>, <span class="st">"member_text"</span><span class="op">)</span><span class="op">]</span>,</span>
+<span>            <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">output_dir</span>, <span class="st">"branch_columns.tsv"</span><span class="op">)</span>,</span>
+<span>            sep <span class="op">=</span> <span class="st">"\t"</span>, quote <span class="op">=</span> <span class="cn">FALSE</span>, row.names <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/save_splitaligner_result.html">save_splitaligner_result</a></span><span class="op">(</span><span class="va">result</span>, <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">output_dir</span>, <span class="st">"result.rds"</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>genes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">result</span><span class="op">$</span><span class="va">numeric_matrix</span><span class="op">)</span>,</span>
+<span>  original_branches <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">ncol</a></span><span class="op">(</span><span class="va">result</span><span class="op">$</span><span class="va">state_matrix</span><span class="op">)</span>,</span>
+<span>  all_length_columns <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">ncol</a></span><span class="op">(</span><span class="va">result</span><span class="op">$</span><span class="va">numeric_matrix</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/normalizePath.html" class="external-link">normalizePath</a></span><span class="op">(</span><span class="va">output_dir</span><span class="op">)</span></span></code></pre></div>
+<p>For the supplied files, the final counts should be <strong>7 genes, 601 original branches, and 701 length columns</strong>. R also prints the full path to your results folder.</p>
+<p><strong>Open <code>branch_lengths.tsv</code> to see the matrix.</strong> It is tab-separated and can be opened in a spreadsheet program or read into R. The first column is the gene ID; the remaining columns contain lengths. Do not replace <code>NA</code> with zero.</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr>
+<th>File in the results folder</th>
+<th>What it is for</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><code>branch_lengths.tsv</code></td>
+<td>The length table, including additional fusion-group columns named <code>F[...]</code>.</td>
+</tr>
+<tr>
+<td><code>branch_states.tsv</code></td>
+<td>A status for each original branch, including the reason its length is unavailable.</td>
+</tr>
+<tr>
+<td><code>branch_columns.tsv</code></td>
+<td>Look up a column ID to identify its reference branch or group members.</td>
+</tr>
+<tr>
+<td><code>result.rds</code></td>
+<td>The complete R result, including the records behind the tables. Keep it with the exported files.</td>
+</tr>
+</tbody>
+</table>
+<p>To read the length table into R later:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">truth</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/reference_truth.html">reference_truth</a></span><span class="op">(</span></span>
-<span>  <span class="st">"((A:1,B:2):3,C:4);"</span>,</span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>full <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"A"</span>, <span class="st">"B"</span>, <span class="st">"C"</span><span class="op">)</span>, without_C <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"A"</span>, <span class="st">"B"</span><span class="op">)</span>,</span>
-<span>       only_A <span class="op">=</span> <span class="st">"A"</span>, empty <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="fl">0</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>  tree_semantics <span class="op">=</span> <span class="st">"rooted"</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">truth</span><span class="op">$</span><span class="va">state_matrix</span>       <span class="co"># observed / NA_struct / NA_fuse on original branches</span></span>
-<span><span class="va">truth</span><span class="op">$</span><span class="va">original_matrix</span>    <span class="co"># Separately retained original-branch lengths</span></span>
-<span><span class="va">truth</span><span class="op">$</span><span class="va">fusion_matrix</span>      <span class="co"># Expected lengths in shared fusion coordinates</span></span>
-<span><span class="va">truth</span><span class="op">$</span><span class="va">component_ledger</span>   <span class="co"># Complete original members and reference-edge sources</span></span></code></pre></div>
-<p>This S3 entry preserves the <strong>original root and the path to the retained taxa</strong>. The original root is exempt from degree-two contraction. Its convention matches the historical rooted benchmark, including the root-to-MRCA stem. S4 uses the same reference identity and separately records which components its gene input can measure. Missing input representation does not change S3 truth.</p>
-<p>In a truth table, <code>observed</code> means that an original reference branch remains separately represented; it does not assert recovery in a gene tree. Expected lengths come only from the reference. If a required reference length is missing, the expected total stays missing. States and complete fusion membership still remain available. <code>fusion_view = "whole"</code> and <code>"direct"</code> follow the same complete- component rule as the mapping outputs, with reference sources clearly labeled.</p>
-<p>An empty retained set has no edges. A single retained taxon keeps its original root-to-tip path in rooted mode; zero or one retained taxon has no edges in unrooted mode. The existing <code><a href="reference/recompute_catnip10_oracle.html">recompute_catnip10_oracle()</a></code> entry and frozen Catnip10 data are unchanged. These truth tools are optional; ordinary mapping still starts with <code><a href="reference/align_branches.html">align_branches()</a></code> and the split-based Fast default.</p>
-</div>
-<div class="section level3">
-<h3 id="working-with-large-gene-collections-0109006">Working with large gene collections (0.1.0.9006)<a class="anchor" aria-label="anchor" href="#working-with-large-gene-collections-0109006"></a>
-</h3>
-<p>Start with a reference tree and two files containing one named gene tree per line. In paired mode, use the same gene IDs in the same order in both files. Choose a new directory on a disk with space for the results.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">panel</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/align_panel_to_disk.html">align_panel_to_disk</a></span><span class="op">(</span><span class="st">"speciesTree302.nwk"</span>, <span class="st">"free.2275genes.nwk"</span>,</span>
-<span>                            <span class="st">"mammal-panel"</span>, mode <span class="op">=</span> <span class="st">"paired"</span>,</span>
-<span>                            fixed_file <span class="op">=</span> <span class="st">"fix.2275genes.nwk"</span>, batch_size <span class="op">=</span> <span class="fl">32L</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/align_panel_to_disk.html">read_panel_matrix</a></span><span class="op">(</span><span class="va">panel</span>, <span class="st">"paired_free"</span>, genes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"AASDH"</span>, <span class="st">"ABCA1"</span><span class="op">)</span>,</span>
-<span>                  branches <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"B1"</span>, <span class="st">"B2"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">patterns</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/align_panel_to_disk.html">panel_fusion_patterns</a></span><span class="op">(</span><span class="va">panel</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/align_panel_to_disk.html">read_panel_groups</a></span><span class="op">(</span><span class="va">panel</span>, genes <span class="op">=</span> <span class="st">"ABCA12"</span><span class="op">)</span></span></code></pre></div>
-<p>The first pass records each fusion pattern by its original reference branches and writes per-gene evidence to disk. The second pass reads the batches for the genes you request. A pattern discovered in the last batch is available in the same column for any selection. To see whether a pattern formed and was recovered, pass composite IDs to <code><a href="reference/align_panel_to_disk.html">read_panel_fusions()</a></code> and request <code>field = "recovery_status"</code>. For a temporary run, pass <code>tempfile("mammal-")</code> as the output directory and keep the returned path until you finish reading.</p>
-<p>The default fusion view uses complete current components. A group formed in a later batch can receive a sum in an earlier gene. Use <code>read_panel_fusion_cells(panel, genes, patterns)</code> for the source edges of each selected value, or <code>fusion_view = "direct"</code> when creating a panel for single-edge measurements. Older panels keep their recorded direct values.</p>
-<p>To export a whole matrix, stream the second pass to a new TSV file. Each row contains one gene, with the same reference and fusion columns throughout.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="reference/align_panel_to_disk.html">export_panel_matrix</a></span><span class="op">(</span><span class="va">panel</span>, <span class="st">"free-lengths.tsv"</span>, <span class="st">"free_length"</span>, include_fusions <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
-<p>Each new panel also writes <code>support.tsv</code> and <code>support.nwk</code> under <code>free/</code> or <code>fixed/</code>. In paired mode, open <code>free/support.nwk</code> for the free-tree Support percentages and <code>fixed/support.nwk</code> for the fixed-tree ones. The writer sums each branch’s eligible and recovered gene counts across all batches before computing its label.</p>
-<p>The panel stores primitive lengths and states, paired tokens where requested, and per-gene fusion records. For full per-cell provenance, use <code><a href="reference/align_branches.html">align_branches()</a></code> on the genes of interest. Reduce <code>batch_size</code> for wider reference trees. The reference, one batch, the gene and fusion indexes, and the slice you request need to fit in memory.</p>
-</div>
-<div class="section level3">
-<h3 id="fusion-members-and-their-shared-split">Fusion members and their shared split<a class="anchor" aria-label="anchor" href="#fusion-members-and-their-shared-split"></a>
-</h3>
-<p>For each gene, missing taxa can cause two or more reference branches to project onto one split. Each primitive member keeps <code>NA_fuse</code> in its own cell. Inspect the group once to find its length or see why the length is unavailable:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">species</span> <span class="op">&lt;-</span> <span class="st">"((A,B),C,(D,(E,F)));"</span></span>
-<span><span class="va">genes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>g1 <span class="op">=</span> <span class="st">"((A,B):0.31,D,(E,F):0.17);"</span>,</span>
-<span>           g2 <span class="op">=</span> <span class="st">"((A,B):0.26,E,(D,F));"</span>,</span>
-<span>           g3 <span class="op">=</span> <span class="st">"((A,D),B,(E,F):0.23);"</span><span class="op">)</span></span>
-<span><span class="va">free</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/align_branches.html">align_branches</a></span><span class="op">(</span><span class="va">species</span>, <span class="va">genes</span>, mode <span class="op">=</span> <span class="st">"free"</span><span class="op">)</span></span>
-<span><span class="va">groups</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/free_fusion_groups.html">free_fusion_groups</a></span><span class="op">(</span><span class="va">free</span><span class="op">)</span></span>
-<span><span class="va">groups</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gene_id"</span>, <span class="st">"primitive_members"</span>, <span class="st">"projected_split"</span>, <span class="st">"recovery_status"</span>,</span>
-<span>           <span class="st">"graph_class"</span>, <span class="st">"final_token"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
-<p>For these three genes, the same two reference branches form a fusion group. The shared split is present at length 0.31 in g1 and 0.26 in g2. The g3 tree lacks the split, so its group token is <code>NA_fuse_topo</code>. Both members still carry <code>NA_fuse</code> in all three genes. A displayed group with no finite length has graph class <code>Mapped</code> and a literal <code>NA</code> value. An unresolved free tree can also lack the split.</p>
-<p>Choose the counting unit when tabulating the five outcomes.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="reference/count_free_topology.html">count_free_topology</a></span><span class="op">(</span><span class="va">free</span>, unit <span class="op">=</span> <span class="st">"primitive"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/count_free_topology.html">count_free_topology</a></span><span class="op">(</span><span class="va">free</span>, unit <span class="op">=</span> <span class="st">"coordinate"</span><span class="op">)</span></span></code></pre></div>
-<p>Each row satisfies <code>Total = Mapped + NA_struct + NA_fuse + NA_topo + NA_fuse_topo</code>. For g3, the absent shared split contributes two to <code>NA_fuse_topo</code> in primitive accounting (Total = 9) and one in coordinate accounting (Total = 8). <code>Mapped</code> counts displayed singletons, including those with missing lengths. Both units count each structurally lost primitive once. The accounting weights leave the two primitive cells for the absent split labeled <code>NA_fuse</code>.</p>
-<p>Primitive branch recovery uses only eligible reference branches. In g3, each member of the absent group is already <code>NA_fuse</code> in the reference layer and has no independent observation in the free tree. Each therefore contributes zero to both the recovery numerator and its denominator. The group still appears once in the group table.</p>
-<p>The default <code>pair_alignment_results(fixed, free)</code> exposes the same group table as <code>$free_fusion_groups</code>. Use <code>rule = "legacy"</code> for frozen paired schema 1.0.0 matrices, including their historical residual <code>NA</code> tokens.</p>
-<p>Use <code><a href="reference/splitaligner_exchange.html">export_splitaligner_exchange()</a></code> for fixed-mode exchange and <code><a href="reference/splitaligner_exchange.html">validate_splitaligner_exchange()</a></code> to verify an exchange object’s structure and seals. See <code>?splitaligner_exchange</code> for its reference-tree requirements.</p>
-</div>
+<code class="sourceCode R"><span><span class="va">lengths</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.delim</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">output_dir</span>, <span class="st">"branch_lengths.tsv"</span><span class="op">)</span>,</span>
+<span>                      row.names <span class="op">=</span> <span class="fl">1</span>, check.names <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="va">lengths</span><span class="op">)</span></span></code></pre></div>
+<p>For this example, <code>dim(lengths)</code> returns <code>7 701</code>.</p>
 </div>
 <div class="section level2">
-<h2 id="v1-scope">V1 Scope<a class="anchor" aria-label="anchor" href="#v1-scope"></a>
+<h2 id="id_4-run-your-own-data">4. Run your own data<a class="anchor" aria-label="anchor" href="#id_4-run-your-own-data"></a>
 </h2>
-<p>The certified V1 release combines the production mapper with the independent Catnip10 benchmark track. It includes:</p>
+<p>Change <strong>only the first three lines</strong> of the run block:</p>
 <ul>
 <li>
-<code><a href="reference/catnip10_expected.html">catnip10_expected()</a></code> / <code><a href="reference/catnip10_matrix.html">catnip10_matrix()</a></code> for the wide primitive-coordinate oracle matrix;</li>
+<code>species_file</code>: the path to your reference species-tree file.</li>
 <li>
-<code><a href="reference/catnip10_summary_counts.html">catnip10_summary_counts()</a></code> for per-regime status accounting;</li>
+<code>gene_file</code>: the path to your gene-tree file.</li>
 <li>
-<code><a href="reference/catnip10_fusion_groups.html">catnip10_fusion_groups()</a></code> for graph-oracle fused-coordinate membership;</li>
-<li>
-<code><a href="reference/validate_catnip10_oracle.html">validate_catnip10_oracle()</a></code> for deterministic benchmark sanity checks;</li>
-<li>
-<code><a href="reference/recompute_catnip10_oracle.html">recompute_catnip10_oracle()</a></code> for an independent pure R reconstruction of every Catnip10 primitive state and fusion group;</li>
-<li>
-<code><a href="reference/validate_branch_length_tokens.html">validate_branch_length_tokens()</a></code> for C++ whole-token and finite-range numeric validation;</li>
-<li>
-<code><a href="reference/validate_species_tree.html">validate_species_tree()</a></code> for C++ Newick parsing, diagnostics, and canonical unrooted primitive coordinates;</li>
-<li>
-<code><a href="reference/align_branches.html">align_branches()</a></code> for C++ graph-first primitive classification, empirical split recovery, composite provenance, and finite numeric evidence;</li>
-<li>
-<code><a href="reference/coordinate_provenance.html">coordinate_provenance()</a></code> and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> for member-set and run-level inspection;</li>
-<li>
-<code><a href="reference/save_splitaligner_result.html">save_splitaligner_result()</a></code> / <code><a href="reference/read_splitaligner_result.html">read_splitaligner_result()</a></code> for checked, lossless result persistence;</li>
-<li>
-<code><a href="reference/pair_alignment_results.html">pair_alignment_results()</a></code> for a separate fixed/free finalized-output layer that preserves literal <code>NA</code>, summarizes it as <code>residual_NA</code>, and never changes the single-tree graph ledger;</li>
-<li>
-<code><a href="reference/splitaligner_core_info.html">splitaligner_core_info()</a></code> for core, schema, and numeric-policy metadata;</li>
-<li>
-<code>catnip10_oracle</code>, the bundled data object containing the frozen species tree, branch-label crosswalk, per-cell oracle states, and fusion groups.</li>
+<code>output_dir</code>: a new folder for this analysis.</li>
 </ul>
-<p>The Catnip10 benchmark is discordance-free by design. It exercises the graph-defined <code>observed</code>, <code>NA_fuse</code>, and <code>NA_struct</code> ledger states under taxon pruning. <code>NA_topo</code> is not expected in this benchmark because empirical gene-tree discordance is outside the Catnip10 oracle fixture.</p>
+<p>Then run that entire block again. Use full paths if the files are elsewhere, for example <code>"C:/mydata/genes.nwk"</code> on Windows or <code>"/Users/me/mydata/genes.nwk"</code> on Mac. Use forward slashes <code>/</code> in Windows R paths. You do not need to download the example again.</p>
+<p>Your files must be plain text:</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr>
+<th>Input</th>
+<th>Required format</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>Species tree</td>
+<td>One Newick tree ending in <code>;</code>.</td>
+</tr>
+<tr>
+<td>Gene trees</td>
+<td>One record per line, without a header: a unique gene ID immediately followed by its Newick tree, ending in <code>;</code>. For example: <code>gene1((A:0.1,B:0.2):0.3,C:0.4);</code>
+</td>
+</tr>
+</tbody>
+</table>
+<p>Gene IDs may use letters, numbers, <code>.</code>, <code>_</code>, and <code>-</code>. Taxon names must match the species tree exactly. A gene may omit species, but it must not contain species absent from the reference. Supply gene-tree branch lengths if you want numeric lengths in the output. The program does not estimate them from sequence alignments. The default workflow treats the trees as unrooted.</p>
+<p>For gene trees estimated under the reference topology, you can add <code>mode = "fixed"</code> to <code>align_branches(species_file, gene_file)</code>. Otherwise, use the default shown above.</p>
 </div>
 <div class="section level2">
-<h2 id="release-and-audit-boundary">Release and audit boundary<a class="anchor" aria-label="anchor" href="#release-and-audit-boundary"></a>
+<h2 id="larger-datasets">Larger datasets<a class="anchor" aria-label="anchor" href="#larger-datasets"></a>
 </h2>
-<p>The production mapper lives in the C++ core. R converts inputs and wraps the result; the Catnip10 Oracle remains a separate pure R node-edge implementation that never calls the core or uses projected splits for structural states.</p>
-<p>The legacy contract field <code>finalized_perl_matrices_are_authoritative</code> is intentionally named. Here, Perl refers to the frozen SplitAligner reference implementation; SplitAlignerR does not require Perl at runtime.</p>
-<p>The V1 tests reproduce all 272 frozen Catnip10 primitive cells and all 19 fusion events, and include explicit discordance and unavailable numeric-evidence toys. The immutable <code>v0.1.0</code> source passed independent Pro RECERT; changes on the default development branch do not inherit that certification. The scientific, numeric, provenance, and paired-bookkeeping boundaries are recorded in <code>inst/spec/V1_SCIENTIFIC_CONTRACT.md</code>.</p>
-<p>See <code><a href="articles/quick-start.html">vignette("quick-start", package = "SplitAlignerR")</a></code> for the layered result model, batch input forms, diagnostics, provenance lookup, and save/reload flow.</p>
+<p>If the full result is too large for memory, use batches. Set the same three path variables, then use this block <strong>instead of</strong> the alignment and exports in step 3. Choose a new output folder for the new analysis.</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/wujiaqi06/SplitAlignerR" class="external-link">SplitAlignerR</a></span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="va">output_dir</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span>, showWarnings <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="va">panel</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/align_panel_to_disk.html">align_panel_to_disk</a></span><span class="op">(</span><span class="va">species_file</span>, <span class="va">gene_file</span>,</span>
+<span>                            <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">output_dir</span>, <span class="st">"panel"</span><span class="op">)</span>, batch_size <span class="op">=</span> <span class="fl">32L</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/align_panel_to_disk.html">export_panel_matrix</a></span><span class="op">(</span><span class="va">panel</span>, <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">output_dir</span>, <span class="st">"panel_lengths.tsv"</span><span class="op">)</span>,</span>
+<span>                    include_fusions <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/align_panel_to_disk.html">export_panel_matrix</a></span><span class="op">(</span><span class="va">panel</span>, <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">output_dir</span>, <span class="st">"panel_states.tsv"</span><span class="op">)</span>,</span>
+<span>                    component <span class="op">=</span> <span class="st">"free_state"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/normalizePath.html" class="external-link">normalizePath</a></span><span class="op">(</span><span class="va">output_dir</span><span class="op">)</span></span></code></pre></div>
+<p>Open <code>panel_lengths.tsv</code> for the exported matrix. Keep the <code>panel</code> directory. Reduce <code>batch_size</code> if necessary. Existing panel folders and export files are not overwritten.</p>
 </div>
 <div class="section level2">
-<h2 id="citation">Citation<a class="anchor" aria-label="anchor" href="#citation"></a>
+<h2 id="if-something-goes-wrong">If something goes wrong<a class="anchor" aria-label="anchor" href="#if-something-goes-wrong"></a>
 </h2>
-<p>If you use SplitAlignerR, please cite the SplitAligner preprint. A software DOI has not yet been assigned.</p>
-<blockquote>
-<p>Wu J. (2026). <em>SplitAligner: A Gene-Species Tree Reconciliation Framework Using Split-Based Branch Mapping.</em> bioRxiv. <a href="https://doi.org/10.64898/2026.02.24.707838" class="external-link uri">https://doi.org/10.64898/2026.02.24.707838</a></p>
-</blockquote>
-<p>See <a href="CITATION.cff"><code>CITATION.cff</code></a> and <code>citation("SplitAlignerR")</code>.</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr>
+<th>Message or problem</th>
+<th>What to check</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>Compiler or build tools missing during installation</td>
+<td>Complete the Windows, Mac, or Linux prerequisite in step 1, restart R, and retry.</td>
+</tr>
+<tr>
+<td>File does not exist</td>
+<td>Check the full path, spelling, and filename extension.</td>
+</tr>
+<tr>
+<td>Taxa absent from the reference</td>
+<td>Compare species names in the two files, including capital letters and underscores.</td>
+</tr>
+<tr>
+<td>Output folder or file already exists</td>
+<td>Change <code>output_dir</code> to a new folder.</td>
+</tr>
+<tr>
+<td>R runs out of memory</td>
+<td>Use the batch workflow above.</td>
+</tr>
+</tbody>
+</table>
 </div>
 <div class="section level2">
-<h2 id="license">License<a class="anchor" aria-label="anchor" href="#license"></a>
+<h2 id="citation-license-and-acknowledgments">Citation, license, and acknowledgments<a class="anchor" aria-label="anchor" href="#citation-license-and-acknowledgments"></a>
 </h2>
-<p>SplitAlignerR uses GPL-3. See <a href="LICENSE.html">LICENSE.md</a>. The four vendored SplitAlignerFast core files are distributed under the <a href="inst/fast-backend/LICENSE">MIT License</a>.</p>
-</div>
-<div class="section level2">
-<h2 id="acknowledgments">Acknowledgments<a class="anchor" aria-label="anchor" href="#acknowledgments"></a>
-</h2>
-<p>We are especially grateful to Chao Zhang (张超; <a href="https://github.com/chaoszhang" class="external-link">@chaoszhang</a>) of the School of Life Sciences, Peking University, for his generous technical help and for sharing his <code>fastSplitAligner.py</code> implementation. His implementation provided an important reference for efficient split-based branch mapping and a comparison baseline during the development and validation of SplitAlignerFast.</p>
-<p>SplitAlignerR also benefits from this contribution through its shared SplitAlignerFast core.</p>
+<p>This development prerelease is not covered by the <code>v0.1.0</code> RECERT decision. To reproduce that archived release only, use <code>remotes::install_github("wujiaqi06/SplitAlignerR@v0.1.0")</code>.</p>
+<p>Please cite Wu J. (2026), <em>SplitAligner: A Gene-Species Tree Reconciliation Framework Using Split-Based Branch Mapping</em>, <a href="https://doi.org/10.64898/2026.02.24.707838" class="external-link">bioRxiv</a>.</p>
+<p>SplitAlignerR is licensed under GPL-3; the bundled SplitAlignerFast core is MIT licensed. The license files are included in the package.</p>
+<p>I thank Chao Zhang (张超; <a href="https://github.com/chaoszhang" class="external-link">@chaoszhang</a>) of the School of Life Sciences, Peking University, for his technical help and for sharing his <code>fastSplitAligner.py</code> implementation. SplitAlignerR benefits from this contribution through its shared SplitAlignerFast core.</p>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="links">
@@ -293,15 +310,7 @@
 </ul>
 </div>
 
-<div class="dev-status">
-<h2 data-toc-skip>Dev status</h2>
-<ul class="list-unstyled">
-<li><a href="https://github.com/wujiaqi06/SplitAlignerR/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/wujiaqi06/SplitAlignerR/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a></li>
-<li><a href="https://app.codecov.io/gh/wujiaqi06/SplitAlignerR" class="external-link"><img src="https://codecov.io/gh/wujiaqi06/SplitAlignerR/graph/badge.svg" alt="Codecov test coverage"></a></li>
-<li><a href="https://wujiaqi06.github.io/SplitAlignerR/"><img src="https://github.com/wujiaqi06/SplitAlignerR/actions/workflows/pkgdown.yaml/badge.svg" alt="pkgdown"></a></li>
-<li><a href="https://www.gnu.org/licenses/gpl-3.0" class="external-link"><img src="https://img.shields.io/badge/License-GPL--3-blue.svg" alt="License: GPL-3"></a></li>
-</ul>
-</div>
+
 
   </aside>
 </div>
