@@ -183,7 +183,7 @@ export files are not overwritten.
 | Output folder or file already exists | Change `output_dir` to a new folder. |
 | R runs out of memory | Use the batch workflow above. |
 
-## Citation, license, and acknowledgments
+## Citation and license
 
 This development prerelease is not covered by the `v0.1.0` RECERT
 decision. To reproduce that archived release only, use
@@ -196,11 +196,9 @@ Reconciliation Framework Using Split-Based Branch Mapping*,
 SplitAlignerR is licensed under GPL-3; the bundled SplitAlignerFast core
 is MIT licensed. The license files are included in the package.
 
-I thank Chao Zhang (张超; [@chaoszhang](https://github.com/chaoszhang))
-of the School of Life Sciences, Peking University, for his technical
-help and for sharing his `fastSplitAligner.py` implementation.
-SplitAlignerR benefits from this contribution through its shared
-SplitAlignerFast core.
+The shared SplitAlignerFast core benefited from [Chao
+Zhang’s](https://github.com/chaoszhang) technical help and his
+`fastSplitAligner.py` implementation.
 
 # Package index
 
