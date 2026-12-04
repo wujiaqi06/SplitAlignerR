@@ -68,27 +68,40 @@ gene_file <- "SplitAlignerR-example/genes.nwk"
 output_dir <- "SplitAlignerR-example/results"
 
 library(SplitAlignerR)
+# Create a new results folder without replacing an existing one.
 if (dir.exists(output_dir)) stop("Choose a new output_dir; this folder already exists.")
 dir.create(output_dir, recursive = TRUE)
+
+# Run the analysis using your species tree and gene trees.
 result <- align_branches(species_file, gene_file)
 
+# Save branch_lengths.tsv: lengths for each gene, including fusion-group columns.
 write.table(data.frame(gene_id = rownames(result$numeric_matrix),
                        result$numeric_matrix, check.names = FALSE),
             file.path(output_dir, "branch_lengths.tsv"),
             sep = "\t", quote = FALSE, row.names = FALSE, na = "NA")
+
+# Save branch_states.tsv: the status of each original branch in each gene.
 write.table(data.frame(gene_id = rownames(result$state_matrix),
                        result$state_matrix, check.names = FALSE),
             file.path(output_dir, "branch_states.tsv"),
             sep = "\t", quote = FALSE, row.names = FALSE)
+
+# Save branch_columns.tsv: look up which branch or group each column represents.
 write.table(result$coordinate_table[c("coordinate_id", "coordinate_type",
                                       "canonical_reference_split", "member_text")],
             file.path(output_dir, "branch_columns.tsv"),
             sep = "\t", quote = FALSE, row.names = FALSE)
+
+# Save result.rds: keep the complete R result to load again later.
 save_splitaligner_result(result, file.path(output_dir, "result.rds"))
 
+# Show how many genes and branch columns were produced.
 c(genes = nrow(result$numeric_matrix),
   original_branches = ncol(result$state_matrix),
   all_length_columns = ncol(result$numeric_matrix))
+
+# Show the full path to your results folder.
 normalizePath(output_dir)
 ```
 
@@ -160,12 +173,20 @@ and exports in step 3. Choose a new output folder for the new analysis.
 
 library(SplitAlignerR)
 dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
+
+# Process 32 genes at a time and save the results on disk.
 panel <- align_panel_to_disk(species_file, gene_file,
                             file.path(output_dir, "panel"), batch_size = 32L)
+
+# Save panel_lengths.tsv: lengths for each gene, including fusion-group columns.
 export_panel_matrix(panel, file.path(output_dir, "panel_lengths.tsv"),
                     include_fusions = TRUE)
+
+# Save panel_states.tsv: the status of each original branch in each gene.
 export_panel_matrix(panel, file.path(output_dir, "panel_states.tsv"),
                     component = "free_state")
+
+# Show the full path to your results folder.
 normalizePath(output_dir)
 ```
 
